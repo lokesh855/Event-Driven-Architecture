@@ -1,0 +1,53 @@
+# =====================
+# Environment files
+# =====================
+.env
+.env.*
+!.env.example
+
+# =====================
+# Python cache & venv
+# =====================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.sqlite3
+
+# Virtual environments
+venv/
+.env/
+.venv/
+pip-wheel-metadata/
+
+# =====================
+# Docker
+# =====================
+*.pid
+docker-data/
+mysql_data/
+*.tar
+
+# =====================
+# OS / Editor junk
+# =====================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# =====================
+# Test / Coverage
+# =====================
+.coverage
+htmlcov/
+.pytest_cache/
+
+# =====================
+# Secrets / Keys
+# =====================
+*.pem
+*.key
+*.crt
+*.p12

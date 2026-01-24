@@ -1,0 +1,18 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Copy dependency file
+COPY requirements.txt .
+
+# Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy consumer and shared code
+COPY src/consumer ./consumer
+COPY src/services ./services
+COPY src/utils ./utils
+COPY src/models ./models
+
+# Start consumer worker
+CMD ["python", "consumer/worker.py"]
