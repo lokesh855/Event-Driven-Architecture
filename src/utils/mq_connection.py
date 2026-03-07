@@ -14,8 +14,20 @@ def get_rabbitmq_connection():
     parameters = pika.ConnectionParameters(
         host=os.getenv("RABBITMQ_HOST", "localhost"),
         port=int(os.getenv("RABBITMQ_PORT", 5672)),
-        credentials=credentials
+        credentials=credentials,
+        connection_attempts=3,
+        retry_delay=5
     )
 
     return pika.BlockingConnection(parameters)
+
+def check_rabbitmq_connectivity():
+    try:
+        connection = get_rabbitmq_connection()
+        if connection.is_open:
+            connection.close()
+            return True
+        return False
+    except Exception:
+        return False
 

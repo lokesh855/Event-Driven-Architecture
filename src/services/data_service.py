@@ -29,11 +29,12 @@ def save_activity_event(event: dict):
         raw_ts.replace("Z", "+00:00")
     )
     mysql_ts = parsed_ts.strftime("%Y-%m-%d %H:%M:%S")
+    processed_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
     query = """
-    INSERT INTO activity_logs
-    (id, user_id, event_type, timestamp, source_ip, payload)
-    VALUES (%s, %s, %s, %s, %s, %s)
+    INSERT IGNORE INTO activity_logs
+    (id, user_id, event_type, timestamp, source_ip, payload, processed_at)
+    VALUES (%s, %s, %s, %s, %s, %s, %s)
     """
 
     cursor.execute(query, (
@@ -42,7 +43,8 @@ def save_activity_event(event: dict):
         event["event_type"],
         mysql_ts,                     
         event.get("source_ip"),
-        json.dumps(event.get("payload"))
+        json.dumps(event.get("payload")),
+        processed_at
     ))
 
     conn.commit()

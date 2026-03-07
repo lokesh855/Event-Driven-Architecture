@@ -231,7 +231,11 @@ Response:
 
 ```json
 {
-  "status": "UP"
+  "status": "UP",
+  "service": "activity-event-api",
+  "checks": {
+    "rabbitmq": "UP"
+  }
 }
 ```
 
@@ -243,16 +247,17 @@ Response:
 curl -X POST http://localhost:8000/api/v1/activity-events \
 -H "Content-Type: application/json" \
 -d '{
-  "id": "123e4567-e89b-12d3-a456-426614174000",
+  "event_id": "550e8400-e29b-41d4-a716-446655440000",
   "user_id": "user01",
   "event_type": "user.login",
-  "timestamp": "2023-10-27T10:30:00",
-  "source_ip": "127.0.0.1",
+  "timestamp": "2023-10-27T10:30:00Z",
   "payload": {
     "device": "mobile"
   }
 }'
 ```
+> [!NOTE]
+> `event_id` must be a valid UUID. `timestamp` must be ISO 8601.
 
 ---
 

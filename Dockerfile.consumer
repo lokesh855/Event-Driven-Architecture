@@ -8,11 +8,8 @@ COPY requirements.txt .
 # Install dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy consumer and shared code
-COPY src/consumer ./consumer
-COPY src/services ./services
-COPY src/utils ./utils
-COPY src/models ./models
+# Copy application source code
+COPY src ./src
 
 # Start consumer worker
-CMD ["python", "consumer/worker.py"]
+CMD ["python", "-m", "src.consumer.worker"]

@@ -1,52 +1,53 @@
 import uuid
 from flask import request, jsonify
 from src.services.event_producer import publish_event
+from src.utils.schema_validator import ActivityEvent
+from src.utils.mq_connection import check_rabbitmq_connectivity
+from src.utils.logger import get_logger
 from datetime import datetime
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from pydantic import ValidationError
+
+logger = get_logger(__name__)
 
 env_path = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(env_path)
 
 def create_activity_event():
+    logger.info("Received request for create_activity_event")
     data = request.get_json()
-
-    errors = []
 
     if not data:
         return jsonify({"error": "Invalid JSON body"}), 400
 
-    if not isinstance(data.get("event_id"), str):
-        errors.append("event_id must be a valid string")
-
-    if not data.get("user_id"):
-        errors.append("user_id is required")
-
-    if not isinstance(data.get("event_type"), str):
-        errors.append("event_type must be a string")
+    # Include source_ip from request if not in data
+    if "source_ip" not in data:
+        data["source_ip"] = request.remote_addr
 
     try:
-        datetime.fromisoformat(data.get("timestamp"))
-    except Exception:
-        errors.append("timestamp must be valid ISO 8601")
+        # Pydantic validation
+        event_model = ActivityEvent(**data)
+        event = event_model.model_dump()
+        
+        # Convert UUID and datetime to strings for JSON serialization in MQ
+        event["event_id"] = str(event["event_id"])
+        event["timestamp"] = event["timestamp"].isoformat()
+        
+        # Map event_id to id for consumer consistency if needed
+        event["id"] = event.pop("event_id")
 
-    if errors:
-        return jsonify({"errors": errors}), 400
-
-    event = {
-        "id": data["event_id"],
-        "user_id": data["user_id"],
-        "event_type": data["event_type"],
-        "timestamp": data["timestamp"],
-        "source_ip": request.remote_addr,
-        "payload": data.get("payload", {})
-    }
-
-    try:
         publish_event(event)
+
+    except ValidationError as e:
+        logger.warning(f"Validation error: {e.errors()}")
+        return jsonify({
+            "errors": [f"{err['loc']}: {err['msg']}" for err in e.errors()]
+        }), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Internal error: {str(e)}")
+        return jsonify({"error": "Internal server error"}), 500
 
     return jsonify({
         "message": "Event accepted for processing",
@@ -55,9 +56,16 @@ def create_activity_event():
 
 
 def health_check():
+    rabbitmq_status = "UP" if check_rabbitmq_connectivity() else "DOWN"
+    
+    status_code = 200 if rabbitmq_status == "UP" else 500
+    
     return jsonify({
-        "status": "UP",
+        "status": "UP" if rabbitmq_status == "UP" else "DEGRADED",
         "service": "activity-event-api",
         "version": "v1",
-        "environment": os.getenv("ENV", "local")
-    }), 200
+        "environment": os.getenv("ENV", "local"),
+        "checks": {
+            "rabbitmq": rabbitmq_status
+        }
+    }), status_code
